@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simple Calculator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .calculator {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    #display {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 10px;
+      text-align: right;
+      font-size: 1.25rem;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    button {
+      padding: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator">
+    <h2>Simple Calculator</h2>
+    <input id="display" type="text" readonly aria-label="Calculator display">
+
+    <div class="buttons">
+      <button type="button" onclick="clearDisplay()">C</button>
+      <button type="button" onclick="deleteLast()">DEL</button>
+      <button type="button" onclick="add('(')">(</button>
+      <button type="button" onclick="add(')')">)</button>
+
+      <button type="button" onclick="add('7')">7</button>
+      <button type="button" onclick="add('8')">8</button>
+      <button type="button" onclick="add('9')">9</button>
+      <button type="button" onclick="add('/')">÷</button>
+
+      <button type="button" onclick="add('4')">4</button>
+      <button type="button" onclick="add('5')">5</button>
+      <button type="button" onclick="add('6')">6</button>
+      <button type="button" onclick="add('*')">×</button>
+
+      <button type="button" onclick="add('1')">1</button>
+      <button type="button" onclick="add('2')">2</button>
+      <button type="button" onclick="add('3')">3</button>
+      <button type="button" onclick="add('-')">−</button>
+
+      <button type="button" onclick="add('0')">0</button>
+      <button type="button" onclick="add('.')">.</button>
+      <button type="button" onclick="calculate()">=</button>
+      <button type="button" onclick="add('+')">+</button>
+    </div>
+  </main>
+
+  <script>
+    const display = document.getElementById('display');
+
+    function add(value) {
+      if (display.value === 'Error') display.value = '';
+      display.value += value;
+    }
+
+    function clearDisplay() {
+      display.value = '';
+    }
+
+    function deleteLast() {
+      if (display.value === 'Error') {
+        clearDisplay();
+        return;
+      }
+      display.value = display.value.slice(0, -1);
+    }
+
+    function calculate() {
+      try {
+        const result = evaluateExpression(display.value);
+        if (!Number.isFinite(result)) throw new Error('Invalid result');
+        display.value = String(result);
+      } catch {
+        display.value = 'Error';
+      }
+    }
+
+    function evaluateExpression(source) {
+      const tokens = source.match(/\d*\.?\d+|[()+\-*/]/g) || [];
+      if (tokens.join('') !== source.replace(/\s/g, '')) {
+        throw new Error('Invalid expression');
+      }
+
+      let position = 0;
+
+      function expression() {
+        let value = term();
+        while (tokens[position] === '+' || tokens[position] === '-') {
+          const operator = tokens[position++];
+          const next = term();
+          value = operator === '+' ? value + next : value - next;
+        }
+        return value;
+      }
+
+      function term() {
+        let value = factor();
+        while (tokens[position] === '*' || tokens[position] === '/') {
+          const operator = tokens[position++];
+          const next = factor();
+          value = operator === '*' ? value * next : value / next;
+        }
+        return value;
+      }
+
+      function factor() {
+        if (tokens[position] === '+' || tokens[position] === '-') {
+          const sign = tokens[position++] === '-' ? -1 : 1;
+          return sign * factor();
+        }
+
+        if (tokens[position] === '(') {
+          position++;
+          const value = expression();
+          if (tokens[position++] !== ')') throw new Error('Missing closing parenthesis');
+          return value;
+        }
+
+        const token = tokens[position++];
+        if (!token || !/^\d*\.?\d+$/.test(token)) {
+          throw new Error('Expected a number');
+        }
+        return Number(token);
+      }
+
+      const result = expression();
+      if (position !== tokens.length) throw new Error('Unexpected input');
+      return result;
+    }
+  </script>
+</body>
+</html>
